@@ -11,8 +11,17 @@ Made with Claude (Opus 5.5). I came up with the idea and tested it, Claude wrote
 
 ## Download
 
-Grab `Pawboard-0.3.0-win-x64.exe` from [Releases](https://github.com/NeatoPurrito/Pawboard/releases)
-and run it. Windows 10 or 11, 64-bit.
+Grab one from [Releases](https://github.com/NeatoPurrito/Pawboard/releases) and run it. Windows 10
+or 11, 64-bit.
+
+Which one?
+
+- **Offline** (`…-offline.exe`): fully offline, .NET included. Just run it.
+- **Online** (`…-online.exe`): the same, plus an update check at startup. When a new version is
+  out, the ☰ menu tells you; clicking opens the download page. It never downloads anything by
+  itself, and the check can be switched off in the menu.
+- **Pure** (`…-pure.exe`): fully offline, without the .NET package. Needs the
+  [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). Smallest download.
 
 It isn't code-signed, so Windows will warn you: click **More info → Run anyway**.
 
@@ -54,7 +63,9 @@ In a text box:
 
 ## Privacy
 
-No internet access at all. To catch clicks on the desktop it watches the mouse, and it only reads
+The Offline and Pure versions never go online; they don't even contain network code. The Online
+version only asks GitHub which release is the newest (at startup, while its switch is on), and
+sends nothing about you or your board. To catch clicks on the desktop it watches the mouse, and it only reads
 the keyboard while you're typing in one of its text boxes. Nothing you draw or type is logged. Your board is saved in
 `%LOCALAPPDATA%\Pawboard`. With Show my wallpaper on, it reads which picture Windows uses as your
 wallpaper, to draw it under the board.
@@ -68,6 +79,8 @@ git clone https://github.com/NeatoPurrito/Pawboard.git
 cd Pawboard/Pawboard
 dotnet build -c Release
 ```
+
+That's the Offline version. Add `-p:Online=true` for the one with the update check.
 
 ## License
 
