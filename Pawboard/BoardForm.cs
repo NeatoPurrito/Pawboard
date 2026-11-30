@@ -512,6 +512,10 @@ public sealed partial class BoardForm : Form
         if (notice != null) DrawBanner(r, notice);
 
         if (r.EndDraw().Failure) DiscardDevice();   // device lost: rebuild everything on the next frame
+
+        // A click can move buttons around (a menu opens, the toolbar changes): re-check the hover
+        // against the buttons just drawn. Only a change asks for another frame.
+        UpdateHover();
     }
 
     void RebuildCache()
@@ -792,6 +796,7 @@ public sealed partial class BoardForm : Form
         r.FillRoundedRectangle(new RoundedRectangle(new RectangleF(x, y, w, h), 12, 12), brush);
         brush.Color = Colors.PanelBorder;
         r.DrawRoundedRectangle(new RoundedRectangle(new RectangleF(x + 0.5f, y + 0.5f, w - 1, h - 1), 12, 12), brush, 1f);
+        DrawHover(r, toolbarRect);
 
         float cx = x + pad;
         foreach (var (t, icon) in tools)
@@ -1216,6 +1221,7 @@ public sealed partial class BoardForm : Form
                 DragPicked();
                 break;
             default:
+                UpdateHover();
                 if (tool == Tool.Eraser) Invalidate();   // the eraser circle follows the mouse
                 if (tool == Tool.Text)
                 {
@@ -1238,6 +1244,7 @@ public sealed partial class BoardForm : Form
     {
         cursorInside = false;
         hoverText = null;
+        hoverButton = RectangleF.Empty;
         Invalidate();
     }
 

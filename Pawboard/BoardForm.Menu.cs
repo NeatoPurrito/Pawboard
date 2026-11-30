@@ -171,6 +171,7 @@ public sealed partial class BoardForm
         r.FillRoundedRectangle(new RoundedRectangle(menuRect, 12, 12), brush);
         brush.Color = Colors.PanelBorder;
         r.DrawRoundedRectangle(new RoundedRectangle(new RectangleF(x + 0.5f, y + 0.5f, MenuWidth - 1, h - 1), 12, 12), brush, 1f);
+        DrawHover(r, menuRect, menu: true);
 
         float cy = y + pad;
         MenuRow(r, x, ref cy, row, "\uE74E", "Save a copy…", () => FromMenu(SaveBoardAs));
