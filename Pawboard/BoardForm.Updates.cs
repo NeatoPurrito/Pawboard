@@ -18,6 +18,8 @@ public sealed partial class BoardForm
     const string LatestReleaseApi = "https://api.github.com/repos/NeatoPurrito/Pawboard/releases/latest";
     const string ReleasesPage = "https://github.com/NeatoPurrito/Pawboard/releases/latest";
 
+    enum UpdateStatus { Checking, UpToDate, Available, Failed }
+    UpdateStatus updateStatus = UpdateStatus.Checking;
     Version? newerRelease;          // set once a newer release has been found
     bool checkingForUpdate;
 
@@ -30,6 +32,8 @@ public sealed partial class BoardForm
     {
         if (checkingForUpdate) return;
         checkingForUpdate = true;
+        updateStatus = UpdateStatus.Checking;
+        if (!IsDisposed) Invalidate();
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
@@ -39,6 +43,7 @@ public sealed partial class BoardForm
             if (!response.IsSuccessStatusCode)
             {
                 Log.Write($"update check: GitHub answered {(int)response.StatusCode}");
+                updateStatus = UpdateStatus.Failed;
                 return;
             }
 
@@ -56,22 +61,29 @@ public sealed partial class BoardForm
 
             // Only the version number is used, and only if it really is one (like v0.3.2).
             var tag = answer.RootElement.TryGetProperty("tag_name", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
-            if (ParseVersion(tag) is { } latest && latest > CurrentVersion)
+            if (ParseVersion(tag) is not { } latest) throw new InvalidDataException("no version number");
+            if (latest > CurrentVersion)
             {
                 newerRelease = latest;
+                updateStatus = UpdateStatus.Available;
                 Log.Write($"update check: {latest} is available");
-                if (!IsDisposed) Invalidate();
             }
-            else Log.Write("update check: up to date");
+            else
+            {
+                updateStatus = UpdateStatus.UpToDate;
+                Log.Write("update check: up to date");
+            }
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidDataException or IOException)
         {
-            // Offline, GitHub down, an odd answer: just stay quiet.
+            // Offline, GitHub down, an odd answer: the menu just says it couldn't check.
+            updateStatus = UpdateStatus.Failed;
             Log.Write($"update check failed: {ex.GetType().Name}");
         }
         finally
         {
             checkingForUpdate = false;
+            if (!IsDisposed) Invalidate();
         }
     }
 
@@ -85,19 +97,36 @@ public sealed partial class BoardForm
         return text.Split('.').Length == 3 && text.All(c => char.IsAsciiDigit(c) || c == '.') && Version.TryParse(text, out var v) ? v : null;
     }
 
-    partial void CountUpdateRows(ref int rows) => rows += newerRelease != null ? 2 : 1;
+    partial void CountUpdateRows(ref int rows) => rows += checkUpdates ? 2 : 1;
 
+    // The switch, and while it's on, how the check went.
     partial void DrawUpdateRows(ID2D1RenderTarget r, float x, ref float cy, float row)
     {
         SwitchRow(r, x, ref cy, row, "\uE895", "Check for updates", checkUpdates, ToggleUpdateCheck);
-        if (newerRelease is { } version)
-            MenuRow(r, x, ref cy, row, "\uE896", $"Update available: {version}", () => FromMenu(OpenReleasesPage));
+        if (!checkUpdates) return;
+        var status = WithAlpha(Colors.Icon, Colors.Icon.A * 0.6f);
+        switch (updateStatus)
+        {
+            case UpdateStatus.Checking:
+                MenuRow(r, x, ref cy, row, "\uE895", "Checking for updates\u2026", null, status);
+                break;
+            case UpdateStatus.UpToDate:
+                MenuRow(r, x, ref cy, row, "\uE73E", "Up to date", null, status);
+                break;
+            case UpdateStatus.Available:
+                MenuRow(r, x, ref cy, row, "\uE896", $"Update available: {newerRelease}", () => FromMenu(OpenReleasesPage), Colors.Accent);
+                break;
+            case UpdateStatus.Failed:
+                // Click to try again.
+                MenuRow(r, x, ref cy, row, "\uE7BA", "Couldn't check, retry", () => { _ = CheckForUpdateAsync(); }, status);
+                break;
+        }
     }
 
     // A dot on the ☰ button when a newer release is out, so you notice without opening the menu.
     partial void DrawUpdateDot(ID2D1RenderTarget r, RectangleF menuIcon)
     {
-        if (newerRelease == null) return;
+        if (!checkUpdates || updateStatus != UpdateStatus.Available) return;
         var at = new System.Numerics.Vector2(menuIcon.Right - 5, menuIcon.Top + 5);
         brush!.Color = Colors.Panel;
         r.FillEllipse(new Ellipse(at, 5, 5), brush);
@@ -110,7 +139,6 @@ public sealed partial class BoardForm
         checkUpdates = !checkUpdates;
         SaveSettings();
         if (checkUpdates) _ = CheckForUpdateAsync();
-        else newerRelease = null;
         Invalidate();
     }
 

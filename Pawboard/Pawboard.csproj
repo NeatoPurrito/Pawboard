@@ -29,6 +29,16 @@
     <Compile Remove="BoardForm.Updates.cs" />
   </ItemGroup>
 
+  <!-- Which download this is, shown at the bottom of the menu: Offline (the default), Online,
+       or Pure (built with -p:Edition=Pure). -->
+  <PropertyGroup>
+    <Edition Condition="'$(Online)' == 'true'">Online</Edition>
+    <Edition Condition="'$(Edition)' == ''">Offline</Edition>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="Edition" Value="$(Edition)" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- The same paw for the tray and the window (the exe gets it from ApplicationIcon). -->
     <EmbeddedResource Include="pawboard.ico" LogicalName="pawboard.ico" />

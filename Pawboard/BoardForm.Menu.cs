@@ -54,6 +54,12 @@ public sealed partial class BoardForm
     partial void DrawUpdateDot(ID2D1RenderTarget r, RectangleF menuIcon);
     bool checkUpdates = true;       // the Online version's switch; only remembered elsewhere
 
+    // "Pawboard 0.3.1 · Offline" at the bottom of the menu, so "which version?" is one glance.
+    static readonly string VersionLine =
+        $"Pawboard {Application.ProductVersion.Split('+')[0]} · " +
+        (typeof(BoardForm).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+            .OfType<System.Reflection.AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "Edition")?.Value ?? "Offline");
+
     void SaveSettings()
     {
         try
@@ -158,10 +164,10 @@ public sealed partial class BoardForm
     {
         menuButtons.Clear();
         if (!menuOpen) return;
-        const float pad = 6, row = 36, caption = 24, chipH = 58, sliderH = 32, divider = 9;
+        const float pad = 6, row = 36, caption = 24, chipH = 58, sliderH = 32, divider = 9, footer = 26;
         int updateRows = 0;
         CountUpdateRows(ref updateRows);
-        float h = pad + row * 4 + divider + caption + chipH + sliderH + row + (showDesktopImage ? sliderH : 0) + divider + row * (5 + updateRows) + pad;
+        float h = pad + row * 4 + divider + caption + chipH + sliderH + row + (showDesktopImage ? sliderH : 0) + divider + row * (5 + updateRows) + footer + pad;
         float x = toolbarRect.Right - MenuWidth, y = toolbarRect.Top - 8 - h;
         menuRect = new RectangleF(x, y, MenuWidth, h);
 
@@ -224,6 +230,9 @@ public sealed partial class BoardForm
         SwitchRow(r, x, ref cy, row, "\uECA5", "Simple toolbar", simpleToolbar, ToggleSimpleToolbar);
         SwitchRow(r, x, ref cy, row, "\uE7E8", "Start with Windows", autostartOn, ToggleAutostart);
         DrawUpdateRows(r, x, ref cy, row);
+
+        brush.Color = Colors.Faint(0.4f);
+        r.DrawText(VersionLine, chipFont!, new DRect(x, cy + 4, MenuWidth, footer - 4), brush);
     }
 
     // A slider from a small faint dot on the left to a bigger strong one on the right: how strong
@@ -315,11 +324,11 @@ public sealed partial class BoardForm
         Invalidate();
     }
 
-    // A null click draws the row greyed out.
-    void MenuRow(ID2D1RenderTarget r, float x, ref float cy, float row, string icon, string label, Action? click)
+    // A null click draws the row greyed out (or in `color`, for a status line).
+    void MenuRow(ID2D1RenderTarget r, float x, ref float cy, float row, string icon, string label, Action? click, Color4? color = null)
     {
         var rect = new RectangleF(x + 6, cy, MenuWidth - 12, row);
-        brush!.Color = click != null ? Colors.Icon : WithAlpha(Colors.Icon, Colors.Icon.A * 0.35f);
+        brush!.Color = color ?? (click != null ? Colors.Icon : WithAlpha(Colors.Icon, Colors.Icon.A * 0.35f));
         r.DrawText(icon, iconFont, new DRect(rect.X + 4, cy, 28, row), brush);
         r.DrawText(label, menuFont!, new DRect(rect.X + 40, cy, rect.Width - 44, row), brush);
         if (click != null) menuButtons.Add((rect, click));
