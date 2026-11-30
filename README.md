@@ -12,7 +12,7 @@ Made with Claude (Opus 5.5). I came up with the idea and tested it, Claude wrote
 ## Download
 
 Grab `Pawboard-0.3.0-win-x64.exe` from [Releases](https://github.com/NeatoPurrito/Pawboard/releases)
-and run it. Windows 11, 64-bit.
+and run it. Windows 10 or 11, 64-bit.
 
 It isn't code-signed, so Windows will warn you: click **More info → Run anyway**.
 

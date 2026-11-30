@@ -33,7 +33,9 @@ public sealed partial class BoardForm : Form
     const float PenSmoothing = 2f;
     // 100% is as far out as it goes: the board is exactly your screen (see BoardForm.Bounds.cs).
     const float MinZoom = 1f, MaxZoom = 8f;
-    const string IconFont = "Segoe Fluent Icons";
+    // Windows 11's icon font. Windows 10 doesn't have it (every icon showed as an empty box), but
+    // its older sibling has the same symbols at the same codes, just drawn a little plainer.
+    const string IconFont = "Segoe Fluent Icons", OlderIconFont = "Segoe MDL2 Assets";
     const string PenIcon = "\uE70F", EraserIcon = "\uE75C", TextIcon = "\uE8D2", UndoIcon = "\uE7A7", RedoIcon = "\uE7A6";
     const string DesktopIcon = "\uE8B0", HideIcon = "\uE70D", ExpandIcon = "\uE70E", TrashIcon = "\uE74D";
     const string LassoIcon = "";     // drawn by DrawLassoIcon
@@ -183,7 +185,7 @@ public sealed partial class BoardForm : Form
         SetStyle(ControlStyles.OptimizedDoubleBuffer, false);
 
         textInk = new TextInk(dwrite);
-        iconFont = dwrite.CreateTextFormat(IconFont, FontWeight.Normal, Vortice.DirectWrite.FontStyle.Normal, FontStretch.Normal, 17f);
+        iconFont = dwrite.CreateTextFormat(IconFontFamily(), FontWeight.Normal, Vortice.DirectWrite.FontStyle.Normal, FontStretch.Normal, 17f);
         iconFont.TextAlignment = TextAlignment.Center;
         iconFont.ParagraphAlignment = ParagraphAlignment.Center;
         sizeLetterFonts = new[] { 11f, 13.5f, 16f, 19f, 22f }.Select(size =>
@@ -210,6 +212,14 @@ public sealed partial class BoardForm : Form
         noticeTimer.Tick += (_, _) => HideNotice();
         StartDesktopImageWatch();
         if (saveAfterLoad) saveTimer.Start();
+    }
+
+    string IconFontFamily()
+    {
+        using var fonts = dwrite.GetSystemFontCollection(false);
+        string family = fonts.FindFamilyName(IconFont, out _) ? IconFont : OlderIconFont;
+        Log.Write($"icon font: {family}");
+        return family;
     }
 
     // ---------- persistence ----------
