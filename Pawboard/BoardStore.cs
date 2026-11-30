@@ -287,6 +287,7 @@ public static class BoardStore
         public bool ShowWallpaper { get; set; }
         public bool SmartErase { get; set; } = true;
         public bool SimpleToolbar { get; set; } = true;
+        public bool CheckUpdates { get; set; } = true;          // only the Online version uses this
         public float WallpaperVeil { get; set; } = 0.6f;     // 0 the picture as is, 1 plain board colour
     }
 

@@ -23,6 +23,12 @@
     <DebugType>none</DebugType>
   </PropertyGroup>
 
+  <!-- The Online version (build with -p:Online=true) adds the update check. Every other build
+       leaves that file out entirely, so the Offline and Pure versions contain no network code. -->
+  <ItemGroup Condition="'$(Online)' != 'true'">
+    <Compile Remove="BoardForm.Updates.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- The same paw for the tray and the window (the exe gets it from ApplicationIcon). -->
     <EmbeddedResource Include="pawboard.ico" LogicalName="pawboard.ico" />

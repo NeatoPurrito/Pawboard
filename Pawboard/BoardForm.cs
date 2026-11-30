@@ -177,6 +177,7 @@ public sealed partial class BoardForm : Form
         showDesktopImage = settings.ShowWallpaper;
         smartErase = settings.SmartErase;
         simpleToolbar = settings.SimpleToolbar;
+        checkUpdates = settings.CheckUpdates;
         imageVeil = float.IsFinite(settings.WallpaperVeil) ? Math.Clamp(settings.WallpaperVeil, 0, 1) : 0.6f;
         ApplyWindowTheme();
         SetPointer(Cursors.Cross);
@@ -211,6 +212,7 @@ public sealed partial class BoardForm : Form
         caretTimer.Tick += (_, _) => { caretOn = !caretOn; Invalidate(); };
         noticeTimer.Tick += (_, _) => HideNotice();
         StartDesktopImageWatch();
+        StartUpdateCheck();   // the Online version only (nothing at all in the others)
         if (saveAfterLoad) saveTimer.Start();
     }
 

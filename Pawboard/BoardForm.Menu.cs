@@ -46,6 +46,14 @@ public sealed partial class BoardForm
         chipFont?.Dispose();
     }
 
+    // The Online version's update check (BoardForm.Updates.cs, only in that build). In the Offline
+    // and Pure builds these have no body, so the compiler leaves the calls out completely.
+    partial void StartUpdateCheck();
+    partial void CountUpdateRows(ref int rows);
+    partial void DrawUpdateRows(ID2D1RenderTarget r, float x, ref float cy, float row);
+    partial void DrawUpdateDot(ID2D1RenderTarget r, RectangleF menuIcon);
+    bool checkUpdates = true;       // the Online version's switch; only remembered elsewhere
+
     void SaveSettings()
     {
         try
@@ -60,6 +68,7 @@ public sealed partial class BoardForm
                 ShowWallpaper = showDesktopImage,
                 SmartErase = smartErase,
                 SimpleToolbar = simpleToolbar,
+                CheckUpdates = checkUpdates,
                 WallpaperVeil = imageVeil,
             });
         }
@@ -150,7 +159,9 @@ public sealed partial class BoardForm
         menuButtons.Clear();
         if (!menuOpen) return;
         const float pad = 6, row = 36, caption = 24, chipH = 58, sliderH = 32, divider = 9;
-        float h = pad + row * 4 + divider + caption + chipH + sliderH + row + (showDesktopImage ? sliderH : 0) + divider + row * 5 + pad;
+        int updateRows = 0;
+        CountUpdateRows(ref updateRows);
+        float h = pad + row * 4 + divider + caption + chipH + sliderH + row + (showDesktopImage ? sliderH : 0) + divider + row * (5 + updateRows) + pad;
         float x = toolbarRect.Right - MenuWidth, y = toolbarRect.Top - 8 - h;
         menuRect = new RectangleF(x, y, MenuWidth, h);
 
@@ -211,6 +222,7 @@ public sealed partial class BoardForm
         SwitchRow(r, x, ref cy, row, "\uE75C", "Smart erasing", smartErase, ToggleSmartErase);
         SwitchRow(r, x, ref cy, row, "\uECA5", "Simple toolbar", simpleToolbar, ToggleSimpleToolbar);
         SwitchRow(r, x, ref cy, row, "\uE7E8", "Start with Windows", autostartOn, ToggleAutostart);
+        DrawUpdateRows(r, x, ref cy, row);
     }
 
     // A slider from a small faint dot on the left to a bigger strong one on the right: how strong

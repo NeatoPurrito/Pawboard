@@ -90,6 +90,7 @@ public sealed partial class BoardForm
         }
         brush!.Color = menuOpen ? Colors.Accent : Colors.Icon;
         r.DrawText(MenuIcon, iconFont, ToDRect(menuIcon), brush);
+        DrawUpdateDot(r, menuIcon);
         menuButtonRect = new RectangleF(cx, y, ToolWidth, h);
         toolbarButtons.Add((menuButtonRect, ToggleMenu));
         cx += ToolWidth;
