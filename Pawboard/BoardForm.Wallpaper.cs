@@ -48,6 +48,7 @@ public sealed partial class BoardForm
     Point rightPressScreen;
     Point rightPressClient;
     bool cursorOnDesktop;
+    bool movesForHover;             // the last move was over the toolbar or a menu
     string? pendingDeadKey;         // an accent key (´ ` ^) waiting for the letter it goes on
     readonly HashSet<uint> claimedKeys = new();
 
@@ -390,8 +391,14 @@ public sealed partial class BoardForm
         {
             case InputHooks.WM_MOUSEMOVE:
             {
-                // Only the eraser circle and text hover boxes need to follow an idle mouse.
-                if (tool is not (Tool.Eraser or Tool.Text)) return false;
+                // An idle mouse only matters for the eraser circle, text hover boxes, and the hover
+                // tint on buttons. Everywhere else moves are ignored, so they cost nothing.
+                var dip = new System.Numerics.Vector2(client.X, client.Y) / hookDpiScale;
+                bool overButtons = toolbarRect.Contains(dip.X, dip.Y) || optionsRect.Contains(dip.X, dip.Y) ||
+                    (menuOpen && menuRect.Contains(dip.X, dip.Y));
+                bool wanted = tool is Tool.Eraser or Tool.Text || overButtons || movesForHover;
+                movesForHover = overButtons;   // (one more move after leaving, so the tint goes away)
+                if (!wanted) return false;
                 bool onDesktop = Desktop.IsDesktopAt(screen);
                 if (onDesktop) QueueMove(client);
                 else if (cursorOnDesktop) BeginInvoke(PointerLeave);

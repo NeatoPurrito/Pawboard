@@ -33,7 +33,9 @@ public sealed partial class BoardForm : Form
     const float PenSmoothing = 2f;
     // 100% is as far out as it goes: the board is exactly your screen (see BoardForm.Bounds.cs).
     const float MinZoom = 1f, MaxZoom = 8f;
-    const string IconFont = "Segoe Fluent Icons";
+    // Windows 11's icon font. Windows 10 doesn't have it (every icon showed as an empty box), but
+    // its older sibling has the same symbols at the same codes, just drawn a little plainer.
+    const string IconFont = "Segoe Fluent Icons", OlderIconFont = "Segoe MDL2 Assets";
     const string PenIcon = "\uE70F", EraserIcon = "\uE75C", TextIcon = "\uE8D2", UndoIcon = "\uE7A7", RedoIcon = "\uE7A6";
     const string DesktopIcon = "\uE8B0", HideIcon = "\uE70D", ExpandIcon = "\uE70E", TrashIcon = "\uE74D";
     const string LassoIcon = "";     // drawn by DrawLassoIcon
@@ -175,6 +177,7 @@ public sealed partial class BoardForm : Form
         showDesktopImage = settings.ShowWallpaper;
         smartErase = settings.SmartErase;
         simpleToolbar = settings.SimpleToolbar;
+        checkUpdates = settings.CheckUpdates;
         imageVeil = float.IsFinite(settings.WallpaperVeil) ? Math.Clamp(settings.WallpaperVeil, 0, 1) : 0.6f;
         ApplyWindowTheme();
         SetPointer(Cursors.Cross);
@@ -183,7 +186,7 @@ public sealed partial class BoardForm : Form
         SetStyle(ControlStyles.OptimizedDoubleBuffer, false);
 
         textInk = new TextInk(dwrite);
-        iconFont = dwrite.CreateTextFormat(IconFont, FontWeight.Normal, Vortice.DirectWrite.FontStyle.Normal, FontStretch.Normal, 17f);
+        iconFont = dwrite.CreateTextFormat(IconFontFamily(), FontWeight.Normal, Vortice.DirectWrite.FontStyle.Normal, FontStretch.Normal, 17f);
         iconFont.TextAlignment = TextAlignment.Center;
         iconFont.ParagraphAlignment = ParagraphAlignment.Center;
         sizeLetterFonts = new[] { 11f, 13.5f, 16f, 19f, 22f }.Select(size =>
@@ -209,7 +212,16 @@ public sealed partial class BoardForm : Form
         caretTimer.Tick += (_, _) => { caretOn = !caretOn; Invalidate(); };
         noticeTimer.Tick += (_, _) => HideNotice();
         StartDesktopImageWatch();
+        StartUpdateCheck();   // the Online version only (nothing at all in the others)
         if (saveAfterLoad) saveTimer.Start();
+    }
+
+    string IconFontFamily()
+    {
+        using var fonts = dwrite.GetSystemFontCollection(false);
+        string family = fonts.FindFamilyName(IconFont, out _) ? IconFont : OlderIconFont;
+        Log.Write($"icon font: {family}");
+        return family;
     }
 
     // ---------- persistence ----------
@@ -500,6 +512,10 @@ public sealed partial class BoardForm : Form
         if (notice != null) DrawBanner(r, notice);
 
         if (r.EndDraw().Failure) DiscardDevice();   // device lost: rebuild everything on the next frame
+
+        // A click can move buttons around (a menu opens, the toolbar changes): re-check the hover
+        // against the buttons just drawn. Only a change asks for another frame.
+        UpdateHover();
     }
 
     void RebuildCache()
@@ -780,6 +796,7 @@ public sealed partial class BoardForm : Form
         r.FillRoundedRectangle(new RoundedRectangle(new RectangleF(x, y, w, h), 12, 12), brush);
         brush.Color = Colors.PanelBorder;
         r.DrawRoundedRectangle(new RoundedRectangle(new RectangleF(x + 0.5f, y + 0.5f, w - 1, h - 1), 12, 12), brush, 1f);
+        DrawHover(r, toolbarRect);
 
         float cx = x + pad;
         foreach (var (t, icon) in tools)
@@ -1204,6 +1221,7 @@ public sealed partial class BoardForm : Form
                 DragPicked();
                 break;
             default:
+                UpdateHover();
                 if (tool == Tool.Eraser) Invalidate();   // the eraser circle follows the mouse
                 if (tool == Tool.Text)
                 {
@@ -1226,6 +1244,7 @@ public sealed partial class BoardForm : Form
     {
         cursorInside = false;
         hoverText = null;
+        hoverButton = RectangleF.Empty;
         Invalidate();
     }
 

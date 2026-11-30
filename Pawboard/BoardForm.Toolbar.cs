@@ -49,6 +49,7 @@ public sealed partial class BoardForm
         float x = MathF.Round(area.Left + (area.Width - w) / 2), y = area.Bottom - h - 14;
         toolbarRect = new RectangleF(x, y, w, h);
         DrawPanel(r, toolbarRect, 14);
+        DrawHover(r, toolbarRect);
 
         float cx = x + BarPad;
         foreach (var (t, icon) in tools)
@@ -90,6 +91,7 @@ public sealed partial class BoardForm
         }
         brush!.Color = menuOpen ? Colors.Accent : Colors.Icon;
         r.DrawText(MenuIcon, iconFont, ToDRect(menuIcon), brush);
+        DrawUpdateDot(r, menuIcon);
         menuButtonRect = new RectangleF(cx, y, ToolWidth, h);
         toolbarButtons.Add((menuButtonRect, ToggleMenu));
         cx += ToolWidth;
@@ -217,6 +219,45 @@ public sealed partial class BoardForm
         }
     }
 
+    // ---------- hover ----------
+
+    // The button under the mouse (toolbar, mini bar, menu or tool panel), lit up faintly. Only a
+    // change of button redraws, so moving across the toolbar costs a frame per button.
+    RectangleF hoverButton;
+
+    RectangleF ButtonAt(Vector2 p)
+    {
+        if (mode != Mode.None || !cursorInside) return RectangleF.Empty;
+        var buttons = menuOpen && menuRect.Contains(p.X, p.Y) ? menuButtons
+            : optionsRect.Contains(p.X, p.Y) ? optionsButtons
+            : toolbarRect.Contains(p.X, p.Y) ? toolbarButtons
+            : null;
+        if (buttons != null)
+            foreach (var (rect, _) in buttons)
+                if (rect.Contains(p.X, p.Y)) return rect;
+        return RectangleF.Empty;
+    }
+
+    void UpdateHover()
+    {
+        var button = ButtonAt(cursor);
+        if (button == hoverButton) return;
+        hoverButton = button;
+        Invalidate();
+    }
+
+    // The tint behind a hovered button inside `panel`: like the selected tool's, only fainter.
+    // Menu rows get a full-width one.
+    void DrawHover(ID2D1RenderTarget r, RectangleF panel, bool menu = false)
+    {
+        var h = hoverButton;
+        if (h.IsEmpty || !panel.Contains(h.X + h.Width / 2, h.Y + h.Height / 2)) return;
+        float height = menu ? h.Height - 2 : MathF.Min(h.Height - 10, 34);
+        var tint = new RectangleF(h.X + (menu ? 0 : 3), h.Y + (h.Height - height) / 2, h.Width - (menu ? 0 : 6), height);
+        brush!.Color = Colors.Faint(dark ? 0.08f : 0.055f);
+        r.FillRoundedRectangle(new RoundedRectangle(tint, 8, 8), brush);
+    }
+
     // ---------- the colours and sizes panel ----------
 
     // On the compact bars, clicking the tool that's already selected opens (or closes) its panel.
@@ -275,6 +316,7 @@ public sealed partial class BoardForm
         float y = toolbarRect.Top - 8 - h;
         optionsRect = new RectangleF(x, y, w, h);
         DrawPanel(r, optionsRect, 14);
+        DrawHover(r, optionsRect);
         float cx = x + BarPad;
         if (HasColors(t))
         {
