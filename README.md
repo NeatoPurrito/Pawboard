@@ -35,6 +35,9 @@ to zoom in, middle-drag to move around, right-drag to erase. The ⌄ button shri
 to just the arrow and the pen. The ☰ menu has save/open, save as picture, dark mode, backgrounds
 (including your own wallpaper), Lock zoom and Start with Windows.
 
+Touchscreens and pens work like a mouse: tap a tool, then draw. That's new and not fully tested
+yet, and there's no pen pressure or two-finger zoom.
+
 It saves by itself and uses no CPU when you're not drawing.
 
 ## Controls

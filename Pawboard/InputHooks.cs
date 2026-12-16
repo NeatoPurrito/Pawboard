@@ -98,12 +98,16 @@ sealed class InputHooks : IDisposable
             // Clicks made by programs (including the right-click the board hands back to Windows)
             // are never the board's business.
             const uint LLMHF_INJECTED = 1;
-            if ((info.flags & LLMHF_INJECTED) != 0) return CallNextHookEx(0, code, wParam, lParam);
+            if ((info.flags & LLMHF_INJECTED) != 0 && !FromPenOrTouch(info)) return CallNextHookEx(0, code, wParam, lParam);
             int wheel = (short)(info.mouseData >> 16);
             if (Ask(() => Mouse((int)wParam, new Point(info.pt.X, info.pt.Y), wheel))) return 1;
         }
         return CallNextHookEx(0, code, wParam, lParam);
     }
+
+    // Windows turns pen strokes and finger drags into mouse events, which can carry the same
+    // "injected" mark as clicks made by programs. It signs them in the extra info, though.
+    static bool FromPenOrTouch(in MSLLHOOKSTRUCT info) => ((ulong)info.extra & 0xFFFFFF00) == 0xFF515700;
 
     nint OnKeyboard(int code, nint wParam, nint lParam)
     {
